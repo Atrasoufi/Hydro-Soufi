@@ -17,7 +17,10 @@ class ProductDetailView(RetrieveAPIView):
 
     def get_queryset(self):
         # Load the product and the related media/spec data in a single optimized query set.
-        return Product.objects.select_related("category").prefetch_related(
+        return Product.objects.filter(
+            is_active=True,
+            category__is_active=True,
+        ).select_related("category").prefetch_related(
             Prefetch(
                 "images",
                 queryset=(

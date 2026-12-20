@@ -41,7 +41,11 @@ class ProductListView(ListAPIView):
 
     def get_queryset(self):
         return (
-            Product.objects.only(
+            Product.objects.filter(
+                is_active=True,
+                category__is_active=True,
+            )
+            .only(
                 "id",
                 "name",
                 "slug",
@@ -80,7 +84,11 @@ class ProductFeaturedListView(ListAPIView):
                 "name",
                 "slug",
             )
-            .filter(is_featured=True)
+            .filter(
+                is_active=True,
+                category__is_active=True,
+                is_featured=True,
+            )
             .prefetch_related(
                 Prefetch(
                     "images",
@@ -110,4 +118,4 @@ class ProductCategoryFilterView(ListAPIView):
     serializer_class = ProductCategoryFilterSerializer
 
     def get_queryset(self):
-        return ProductCategories.objects.only("id", "name")
+        return ProductCategories.objects.filter(is_active=True).only("id", "name")
