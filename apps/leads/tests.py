@@ -33,3 +33,17 @@ class ContactRequestAPITests(SimpleTestCase):
         self.assertEqual(response.status_code, 400)
         self.assertIn("name", response.data)
         send_email.assert_not_called()
+
+    @patch(
+        "apps.leads.api.views.base_views.EmailMessage.send",
+        side_effect=Exception("SMTP down"),
+    )
+    def test_email_exception_returns_service_unavailable(self, send_email):
+        response = self.client.post(self.url, self.valid_payload, format="json")
+
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(
+            response.data,
+            {"detail": "Sending email failed, please try again."},
+        )
+        send_email.assert_called_once_with(fail_silently=False)

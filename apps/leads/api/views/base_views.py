@@ -1,3 +1,5 @@
+import logging
+
 from django.core.mail import EmailMessage
 from django.conf import settings
 from rest_framework.response import Response
@@ -6,6 +8,8 @@ from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny
 from apps.leads.api.serializers.base_serilizers import ContactRequestSerilazer
 from drf_spectacular.utils import extend_schema
+
+logger = logging.getLogger(__name__)
 
 
 class ContactRequestAPIView(APIView):
@@ -37,7 +41,14 @@ class ContactRequestAPIView(APIView):
             reply_to=[data["email"]],
         )
 
-        sending_code = email.send(fail_silently=False)
+        try:
+            sending_code = email.send(fail_silently=False)
+        except Exception:
+            logger.exception("Failed to send consultation email")
+            return Response(
+                {"detail": "Sending email failed, please try again."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
 
         if sending_code == 1:
             return Response(
@@ -46,6 +57,6 @@ class ContactRequestAPIView(APIView):
             )
         else:
             return Response(
-                {"detail": "sending code failed, try againg"},
-                status=status.HTTP_400_BAD_REQUEST,
+                {"detail": "Sending email failed, please try again."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
